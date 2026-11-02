@@ -1,7 +1,5 @@
 # YouTube to Blogger Auto-Poster
 
-author : jiyongcor ( g-m-a-i_l )
-
 This project is an automation bot designed to monitor the latest videos from specified YouTube channels, extract their transcripts, summarize the content, and automatically post it to Google Blogger.
 
 ## Key Features
