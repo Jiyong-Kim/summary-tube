@@ -28,11 +28,37 @@ def process_single_video(url):
     if db.is_video_exists(video_id) and not db.is_video_unprocessed(video_id):
         return False
     try:
-        script = get_transcript(video_id)
-        if not script: return False
+        script = db.get_video_script(video_id)
+        if script:
+            logging.info(f"저장된 스크립트 사용 ({video_id})")
+        else:
+            fetched = get_transcript(video_id)
+            if not fetched.text:
+                db.upsert_videos(
+                    video_id=video_id,
+                    is_posted=False,
+                    error_message=fetched.error_message,
+                    should_retry=fetched.should_retry,
+                )
+                return False
+            script = fetched.text
+            db.upsert_videos(
+                video_id=video_id,
+                is_posted=False,
+                should_retry=True,
+                script=script,
+                clear_error=True,
+            )
 
         summary = summarize_with_gemini(script)
-        if not summary: return False
+        if not summary:
+            db.upsert_videos(
+                video_id=video_id,
+                is_posted=False,
+                error_message="AI 요약 실패",
+                should_retry=True,
+            )
+            return False
 
         parts = summary.split('\n', 1)
         if len(parts) >= 2:
@@ -44,10 +70,20 @@ def process_single_video(url):
 
         desc = f"스크립트길이 {len(script)}자, 요약길이 {len(summary)}자"
         result = post_to_blog(title, content, url)
-        db.upsert_videos(video_id=video_id, is_posted=result, title=title, should_retry=False, description=desc)
-        return result
+        if not result:
+            db.upsert_videos(
+                video_id=video_id,
+                is_posted=False,
+                error_message="블로그 게시 실패",
+                title=title,
+                should_retry=True,
+                description=desc,
+            )
+            return False
+        db.upsert_videos(video_id=video_id, is_posted=True, title=title, should_retry=False, description=desc)
+        return True
     except Exception as e:
-            db.upsert_videos(video_id=video_id, is_posted=False, error_message=str(e), title=title, should_retry=False)
+            db.upsert_videos(video_id=video_id, is_posted=False, error_message=str(e), title=title, should_retry=True)
             logging.error(f"process_single_video : {e}")
     return False
     

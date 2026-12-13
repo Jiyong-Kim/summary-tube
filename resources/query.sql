@@ -16,9 +16,13 @@ CREATE TABLE IF NOT EXISTS ys_videos (
     is_posted BOOLEAN DEFAULT FALSE, 
     should_retry BOOLEAN DEFAULT FALSE, 
     error_message TEXT,
+    script TEXT,
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
+
+-- 기존 DB에 스크립트 컬럼 추가
+ALTER TABLE ys_videos ADD COLUMN IF NOT EXISTS script TEXT;
 
 -- 3. 코드(공통 코드) 테이블
 CREATE TABLE IF NOT EXISTS ys_codes (
